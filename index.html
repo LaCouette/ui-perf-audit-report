@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audit SpyBox Crea — macOS-feel</title>
+<style>
+:root {
+  --bg-app: #07070a;
+  --bg-panel: #0f0f12;
+  --bg-surface: #15151a;
+  --bg-surface-2: #1a1a20;
+  --bg-hover: #1f1f25;
+  --text-primary: #f5f5f7;
+  --text-body: #b9b9c1;
+  --text-secondary: #9b9ba3;
+  --text-muted: #5e5e68;
+  --border-subtle: rgba(255,255,255,0.04);
+  --border-default: rgba(255,255,255,0.08);
+  --border-strong: rgba(255,255,255,0.14);
+  --accent: #5BBD6B;
+  --accent-text: #7AD888;
+  --accent-soft: rgba(91,189,107,0.12);
+  --err: #ef4444;
+  --err-soft: rgba(239,68,68,0.14);
+  --warn: #eab308;
+  --warn-soft: rgba(234,179,8,0.13);
+  --mono: ui-monospace, "Geist Mono", "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+}
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: radial-gradient(ellipse 80% 60% at 80% 100%, #0d1a18 0%, #07070a 60%) fixed var(--bg-app);
+  color: var(--text-body);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.68;
+  margin: 0;
+  padding: 0 0 56px;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 56px 28px 80px; }
+@media (max-width: 640px) { .wrap { padding: 32px 16px 80px; } }
+
+/* header + crop marks */
+.cropmarks { position: relative; padding: 36px 32px; margin-bottom: 12px; }
+.cropmarks::before, .cropmarks::after, .cropmarks .cm::before, .cropmarks .cm::after {
+  content: ""; position: absolute; width: 14px; height: 14px;
+  border-color: rgba(255,255,255,0.18); border-style: solid;
+}
+.cropmarks::before { top: 0; left: 0; border-width: 1px 0 0 1px; }
+.cropmarks::after { top: 0; right: 0; border-width: 1px 1px 0 0; }
+.cropmarks .cm::before { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
+.cropmarks .cm::after { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+.eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+h1 {
+  color: var(--text-primary); font-size: clamp(26px, 5vw, 36px); font-weight: 650;
+  letter-spacing: -0.02em; line-height: 1.15; margin: 0 0 10px; text-wrap: balance;
+}
+.subtitle { color: var(--text-secondary); font-size: 16px; margin: 0 0 22px; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 0; align-items: center; font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.stats b { color: var(--text-secondary); font-weight: 500; }
+.dot { color: var(--text-muted); padding: 0 8px; }
+
+.toc { font-family: var(--mono); font-size: 11px; letter-spacing: 0.03em; color: var(--text-muted); padding: 14px 32px 0; line-height: 2.1; }
+.toc a { color: var(--text-secondary); text-decoration: none; border-bottom: 1px solid var(--border-default); padding-bottom: 1px; }
+.toc a:hover { color: var(--accent-text); border-color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+/* content */
+h2 {
+  color: var(--text-primary); font-size: 21px; font-weight: 620; letter-spacing: -0.01em;
+  margin: 72px 0 18px; padding-top: 28px; border-top: 1px solid var(--border-default); text-wrap: balance;
+}
+h3 {
+  font-family: var(--mono); font-size: 11.5px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: 0.09em; color: var(--accent-text); margin: 44px 0 14px;
+}
+p { margin: 0 0 16px; max-width: 72ch; }
+strong { color: var(--text-primary); font-weight: 600; }
+code {
+  font-family: var(--mono); font-size: 0.84em; background: var(--bg-surface);
+  border: 1px solid var(--border-subtle); border-radius: 5px; padding: 1px 5px;
+  color: #cfcfd6; word-break: break-word;
+}
+.fid { font-family: var(--mono); font-size: 0.9em; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+
+/* pills */
+.pill {
+  display: inline-block; font-family: var(--mono); font-size: 9.5px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px;
+  line-height: 1.6; vertical-align: middle;
+}
+.pill.err { background: var(--err-soft); color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+.pill.warn { background: var(--warn-soft); color: #facc15; border: 1px solid rgba(234,179,8,0.22); }
+.pill.info { background: rgba(255,255,255,0.06); color: var(--text-secondary); border: 1px solid var(--border-default); }
+.pill.ok { background: var(--accent-soft); color: var(--accent-text); border: 1px solid rgba(91,189,107,0.3); }
+.verified { display: block; font-family: var(--mono); font-size: 9px; color: var(--text-muted); margin-top: 3px; letter-spacing: 0.04em; }
+
+/* tables */
+.table-scroll { overflow-x: auto; margin: 22px 0 26px; border: 1px solid var(--border-default); border-radius: 12px; background: rgba(15,15,18,0.6); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.flaw-table { min-width: 760px; }
+th {
+  font-family: var(--mono); font-size: 9.5px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: 0.09em; color: var(--text-muted); text-align: left;
+  padding: 12px 14px; border-bottom: 1px solid var(--border-strong); white-space: nowrap;
+}
+td { padding: 11px 14px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: rgba(255,255,255,0.02); }
+td.nowrap { white-space: nowrap; }
+td:first-child { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* score table */
+.score-table td:first-child { font-family: var(--sans); white-space: normal; color: var(--text-primary); }
+.score-cell { white-space: nowrap; }
+.score-num { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--text-primary); display: inline-block; width: 20px; }
+.score-bar { display: inline-block; width: 90px; height: 4px; background: rgba(255,255,255,0.07); border-radius: 999px; vertical-align: middle; margin-left: 8px; overflow: hidden; }
+.score-bar span { display: block; height: 100%; border-radius: 999px; }
+.bar-err { background: var(--err); opacity: 0.75; }
+.bar-warn { background: var(--warn); opacity: 0.75; }
+.bar-ok { background: var(--accent); }
+
+/* plan lists */
+ol.plan { list-style: none; counter-reset: plan; margin: 18px 0 26px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+ol.plan li {
+  counter-increment: plan; position: relative; padding: 13px 16px 13px 52px;
+  background: rgba(21,21,26,0.55); border: 1px solid var(--border-subtle); border-radius: 10px;
+}
+ol.plan li::before {
+  content: counter(plan, decimal-leading-zero); position: absolute; left: 16px; top: 15px;
+  font-family: var(--mono); font-size: 11px; color: var(--accent-text); font-variant-numeric: tabular-nums;
+}
+
+/* status bar */
+.statusbar {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 24px; z-index: 10;
+  background: #0a0a0d; border-top: 1px solid var(--border-default);
+  display: flex; align-items: center; padding: 0 12px; gap: 0;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.05em; color: var(--text-muted);
+  white-space: nowrap; overflow-x: auto; font-variant-numeric: tabular-nums;
+}
+.statusbar .ok { color: var(--accent-text); }
+</style>
+<div class="wrap">
+  <header class="cropmarks"><span class="cm"></span>
+    <div class="eyebrow">
+      <span class="pill info">RAPPORT</span>
+      <span class="pill ok">DONE</span>
+      <span class="stats">2026-07-06<span class="dot">·</span>WF_C484E643</span>
+    </div>
+    <h1>Audit SpyBox Crea</h1>
+    <p class="subtitle">macOS-feel &amp; failles fondamentales — fluidité, vitesse, zéro lag, UX S+++</p>
+    <div class="stats">
+      <span><b>30</b>&nbsp;AGENTS</span><span class="dot">·</span>
+      <span><b>10</b>&nbsp;LENTILLES</span><span class="dot">·</span>
+      <span><b>844</b>&nbsp;LECTURES CODE</span><span class="dot">·</span>
+      <span><b>114</b>&nbsp;FINDINGS</span><span class="dot">·</span>
+      <span><b>11</b>&nbsp;FAILLES HAUTES</span><span class="dot">·</span>
+      <span><b>1</b>&nbsp;RÉFUTÉ</span>
+    </div>
+  </header>
+  <nav class="toc"><a href="#s1">1. Verdict global</a><span class="dot">·</span><a href="#s2">2. Failles fondamentales à corriger</a><span class="dot">·</span><a href="#s3">3. Axes d'amélioration macOS-feel</a><span class="dot">·</span><a href="#s4">4. Plan d'action priorisé</a><span class="dot">·</span><a href="#s5">5. Score par dimension</a></nav>
+<h2 id="s1">1. Verdict global</h2>
+<p>La base de l'application est saine et moderne (Next.js 16, un design system réel, quelques composants exemplaires comme MediaThumb, le skeleton du détail d'asset ou le store de crédits), mais l'expérience actuelle est loin de la cible « macOS-feel » : presque chaque clic de navigation gèle l'écran sans aucun feedback, la page d'accueil télécharge près de 20 Mo de médias, et rien dans l'app n'est mémoïsé ni code-splitté. Trois thèmes dominent l'audit : (1) l'absence quasi totale d'états de chargement et de feedback (aucun loading.tsx sur les routes principales, aucun Suspense, des liens qui rechargent toute la page) ; (2) des bugs réels sur la boucle cœur du produit et la boucle argent (crédits jamais libérés après échec, référence attachée silencieusement perdue sur une requête payante, bibliothèque jamais rafraîchie après une génération, « Recreate » cassé) ; (3) deux trous de sécurité d'accès (le proxy d'authentification ne couvre pas l'app, et une page expose les assets de n'importe quel utilisateur). La bonne nouvelle : la majorité des correctifs sont des quick wins, car les bons patterns existent déjà quelque part dans le code — il s'agit surtout de les généraliser. Correctement priorisé, l'écart entre l'état actuel et une expérience réellement fluide se comble en deux à trois sprints.</p>
+<h2 id="s2">2. Failles fondamentales à corriger (kind=flaw)</h2>
+<p>Aucune faille de sévérité « critical » n'a survécu à la vérification ; le haut du classement est constitué de 11 failles « high », dont 10 vérifiées de manière adversariale.</p>
+<div class="table-scroll"><table class="flaw-table">
+<thead><tr><th>#</th><th>Faille</th><th>Fichier</th><th>Sévérité</th><th>Lentilles concordantes</th></tr></thead><tbody>
+<tr>
+<td><span class="fid">F1</span></td>
+<td>Assets de n'importe quel utilisateur accessibles sans authentification</td>
+<td><code>src/lib/assets/load-enriched.ts</code>:27</td>
+<td class="nowrap"><span class="pill err">HAUTE</span><span class="verified">vérifiée</span></td>
+<td>sécurité</td>
+</tr>
+<tr>
+<td><span class="fid">F2</span></td>
+<td>Le proxy d'auth ne couvre pas le shell applicatif (/home, /assets, /presets…)</td>
+<td><code>src/proxy.ts</code>:197</td>
+<td class="nowrap"><span class="pill err">HAUTE</span><span class="verified">vérifiée</span></td>
+<td>sécurité</td>
+</tr>
+<tr>
+<td><span class="fid">F3</span></td>
+<td>Ouverture d'un asset bloquée par une « auto-réparation » réseau (jusqu'à 180 s)</td>
+<td><code>src/lib/assets/load-enriched.ts</code>:40-66</td>
+<td class="nowrap"><span class="pill err">HAUTE</span><span class="verified">vérifiée</span></td>
+<td>perf perçue, navigation</td>
+</tr>
+<tr>
+<td><span class="fid">F4</span></td>
+<td>Crédits réservés jamais libérés après un échec + double réservation possible</td>
+<td><code>src/hooks/use-generation-submit.ts</code>:317, <code>src/stores/credits-store.ts</code>:200</td>
+<td class="nowrap"><span class="pill err">HAUTE</span><span class="verified">vérifiée</span></td>
+<td>bugs, santé du code, optimistic UI</td>
+</tr>
+<tr>
+<td><span class="fid">F5</span></td>
+<td>Les nouvelles générations n'apparaissent jamais dans la bibliothèque (mécanisme de refresh mort)</td>
+<td><code>src/hooks/use-history.ts</code>:320-327</td>
+<td class="nowrap"><span class="pill err">HAUTE</span><span class="verified">vérifiée</span></td>
+<td>optimistic UI, bugs, data</td>
+</tr>
+<tr>
+<td><span class="fid">F6</span></td>
+<td>Générer pendant qu'un upload est en cours supprime silencieusement la référence — sur une action payante</td>
+<td><code>src/components/prompt/prompt-bar.tsx</code>:101, 474</td>
+<td class="nowrap"><span class="pill err">HAUTE</span><span class="verified">vérifiée</span></td>
+<td>optimistic UI, bugs</td>
+</tr>
+<tr>
+<td><span class="fid">F7</span></td>
+<td>« Recreate » ne renvoie jamais les médias sources — cassé pour tout asset dérivé</td>
+<td><code>src/components/asset-detail/asset-detail-shell.tsx</code>:238</td>
+<td class="nowrap"><span class="pill err">HAUTE</span><span class="verified">vérifiée</span></td>
+<td>optimistic UI, bugs</td>
+</tr>
+<tr>
+<td><span class="fid">F8</span></td>
+<td>Favori/suppression fait s'effondrer la grille infinie à 20 tuiles avec saut de scroll</td>
+<td><code>src/components/assets/asset-grid.tsx</code>:215, 249 ; <code>src/hooks/use-history.ts</code>:344</td>
+<td class="nowrap"><span class="pill err">HAUTE</span><span class="verified">vérifiée</span></td>
+<td>rendu, animations, optimistic UI, bugs</td>
+</tr>
+<tr>
+<td><span class="fid">F9</span></td>
+<td>Une écriture en base (UPSERT users) sur chaque requête authentifiée</td>
+<td><code>src/lib/auth/spybox-cookie-resolver.ts</code>:184</td>
+<td class="nowrap"><span class="pill err">HAUTE</span><span class="verified">vérifiée</span></td>
+<td>data</td>
+</tr>
+<tr>
+<td><span class="fid">F10</span></td>
+<td>Liens <code>&lt;a&gt;</code> bruts sur la Home → rechargement complet de l'app</td>
+<td><code>src/components/home/recent-creations.tsx</code>:40, 50</td>
+<td class="nowrap"><span class="pill err">HAUTE</span><span class="verified">vérifiée</span></td>
+<td>perf perçue, navigation</td>
+</tr>
+<tr>
+<td><span class="fid">F11</span></td>
+<td>Les tuiles chargées par l'infinite scroll restent invisibles 600 ms puis apparaissent en bloc</td>
+<td><code>src/components/assets/asset-grid.tsx</code>:296</td>
+<td class="nowrap"><span class="pill err">HAUTE</span><span class="verified">vérifiée</span></td>
+<td>animations</td>
+</tr>
+<tr>
+<td><span class="fid">F12</span></td>
+<td>Premier chargement de la grille : vide total, le « skeleton » mentionné en commentaire n'existe pas</td>
+<td><code>src/components/assets/asset-grid.tsx</code>:280</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span><span class="verified">vérifiée</span></td>
+<td>perf perçue, animations, navigation, bugs</td>
+</tr>
+<tr>
+<td><span class="fid">F13</span></td>
+<td>Copie divergente du fan-out de variations : ni Idempotency-Key ni réservation de crédits</td>
+<td><code>src/components/tools/influencer-reclone/steps/generate-step.tsx</code>:146</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span><span class="verified">vérifiée</span></td>
+<td>santé du code</td>
+</tr>
+<tr>
+<td><span class="fid">F14</span></td>
+<td>Aucun error.tsx : une erreur Supabase transitoire = page d'erreur brute de Next</td>
+<td><code>src/app/(studio)/layout.tsx</code>:5</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>perf perçue</td>
+</tr>
+<tr>
+<td><span class="fid">F15</span></td>
+<td>Limite de concurrence vérifiée APRÈS création de la tâche provider (job orphelin facturé)</td>
+<td><code>src/app/api/generate/route.ts</code>:401</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>bugs</td>
+</tr>
+<tr>
+<td><span class="fid">F16</span></td>
+<td>Aucun rate limit sur /api/generate ni sur les routes batch (multishot, ugc-batch)</td>
+<td><code>src/app/api/generate/route.ts</code>:401 ; <code>src/app/api/tools/ugc-batch/route.ts</code>:127</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>sécurité (2 findings)</td>
+</tr>
+<tr>
+<td><span class="fid">F17</span></td>
+<td>deriveAsset sans contrôle de propriété : écriture dans le compte d'un autre utilisateur</td>
+<td><code>src/lib/assets/derive.ts</code>:171</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>sécurité</td>
+</tr>
+<tr>
+<td><span class="fid">F18</span></td>
+<td>Mot de passe en clair commité, seule protection du dashboard /feedbacks (emails utilisateurs)</td>
+<td><code>src/app/feedbacks/actions.ts</code>:15</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>sécurité</td>
+</tr>
+<tr>
+<td><span class="fid">F19</span></td>
+<td>Race au changement de filtre : les lignes de l'ancien onglet peintes dans le nouveau</td>
+<td><code>src/hooks/use-history.ts</code>:230</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>bugs</td>
+</tr>
+<tr>
+<td><span class="fid">F20</span></td>
+<td>loadMore incrémente la page avant le fetch : un échec réseau fait disparaître 20 lignes pour de bon</td>
+<td><code>src/hooks/use-history.ts</code>:333</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>bugs</td>
+</tr>
+<tr>
+<td><span class="fid">F21</span></td>
+<td>La route de poll lit deux fois la même ligne en base à chaque tick</td>
+<td><code>src/app/api/generate/poll/route.ts</code>:234</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>data</td>
+</tr>
+<tr>
+<td><span class="fid">F22</span></td>
+<td>loadPresetDetail exécuté deux fois par vue (pas de cache()), avec waterfall de requêtes</td>
+<td><code>src/lib/presets/load-preset-detail.ts</code>:39, 61</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>data, perf perçue</td>
+</tr>
+<tr>
+<td><span class="fid">F23</span></td>
+<td>Catalogue de presets figé au dernier déploiement (aucun revalidate)</td>
+<td><code>src/lib/presets/load-presets.ts</code>:20</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>navigation, data</td>
+</tr>
+<tr>
+<td><span class="fid">F24</span></td>
+<td>Le multiplicateur de marge est lu côté client depuis une env var serveur : les badges de prix sous-coteront au lancement public</td>
+<td><code>src/lib/credits/conversion.ts</code>:36</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>santé du code</td>
+</tr>
+<tr>
+<td><span class="fid">F25</span></td>
+<td>/trash promet 30 jours de récupération, la suppression est définitive</td>
+<td><code>src/app/(studio)/trash/page.tsx</code>:8</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>santé du code</td>
+</tr>
+<tr>
+<td><span class="fid">F26</span></td>
+<td>Estimateur vidéo : prix 280 SBC/s codé en dur, dérive garantie vs table de coûts</td>
+<td><code>src/components/tools/video-bg-remove/credits-estimator.tsx</code>:25</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>santé du code</td>
+</tr>
+<tr>
+<td><span class="fid">F27</span></td>
+<td>Section « Recently Created » qui surgit après coup et pousse toute la Home (CLS)</td>
+<td><code>src/components/home/recent-creations.tsx</code>:32</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>animations, navigation</td>
+</tr>
+<tr>
+<td><span class="fid">F28</span></td>
+<td>Focus clavier invisible sur 3 contrôles (fermer le lightbox au clavier = action aveugle)</td>
+<td><code>src/app/globals.css</code>:170</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>animations</td>
+</tr>
+<tr>
+<td><span class="fid">F29</span></td>
+<td>Quatre boutons « remonter en haut » qui ne font littéralement rien (scroll sur window au lieu du conteneur)</td>
+<td><code>src/app/(studio)/uploads/page.tsx</code>:29</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>navigation</td>
+</tr>
+<tr>
+<td><span class="fid">F30</span></td>
+<td>h-screen coupe le dock PromptBar sous la barre d'iOS Safari</td>
+<td><code>src/app/layout.tsx</code>:30 ; <code>src/components/shell/app-shell.tsx</code>:43</td>
+<td class="nowrap"><span class="pill warn">MOYENNE</span></td>
+<td>navigation</td>
+</tr>
+<tr>
+<td><span class="fid">F31</span></td>
+<td>Fuite mémoire lente : map de throttle jamais purgée dans la route de poll</td>
+<td><code>src/app/api/generate/poll/route.ts</code>:39</td>
+<td class="nowrap"><span class="pill info">BASSE</span></td>
+<td>data, bugs</td>
+</tr>
+<tr>
+<td><span class="fid">F32</span></td>
+<td>Hook useCredits mort branché sur un stub renvoyant un solde fictif de 500</td>
+<td><code>src/hooks/use-credits.ts</code>:43-59</td>
+<td class="nowrap"><span class="pill info">BASSE</span></td>
+<td>data, optimistic UI, bugs</td>
+</tr>
+<tr>
+<td><span class="fid">F33</span></td>
+<td>Code mort : wavesurfer.js sans aucun import, APIs de store jamais appelées</td>
+<td><code>package.json:35</code></td>
+<td class="nowrap"><span class="pill info">BASSE</span></td>
+<td>bundle, santé du code</td>
+</tr>
+<tr>
+<td><span class="fid">F34</span></td>
+<td>5 vignettes de modèles référencées mais absentes du disque → 404 garantis</td>
+<td><code>src/lib/models/registry-data.ts</code>:1167</td>
+<td class="nowrap"><span class="pill info">BASSE</span></td>
+<td>bundle</td>
+</tr>
+<tr>
+<td><span class="fid">F35</span></td>
+<td>Rail : hasMore « ressuscité » toutes les 5 s + IntersectionObserver reconstruit en boucle</td>
+<td><code>src/hooks/use-asset-rail.ts</code>:84</td>
+<td class="nowrap"><span class="pill info">BASSE</span></td>
+<td>bugs, rendu</td>
+</tr>
+<tr>
+<td><span class="fid">F36</span></td>
+<td>Clean-video : un retry pendant un upload ne l'annule pas, deux flux se disputent le même état</td>
+<td><code>src/hooks/use-clean-video.ts</code>:266</td>
+<td class="nowrap"><span class="pill info">BASSE</span></td>
+<td>bugs</td>
+</tr>
+<tr>
+<td><span class="fid">F37</span></td>
+<td>Validation MIME incohérente : moodboard et crop acceptent le type déclaré sans vérifier les octets</td>
+<td><code>src/app/api/branding/moodboard/upload/route.ts</code>:111 ; <code>src/app/api/tools/crop/route.ts</code>:67</td>
+<td class="nowrap"><span class="pill info">BASSE</span></td>
+<td>sécurité (2 findings)</td>
+</tr>
+<tr>
+<td><span class="fid">F38</span></td>
+<td>Toast et tooltip échappent au mode « réduire les animations »</td>
+<td><code>src/styles/animations.css</code>:358</td>
+<td class="nowrap"><span class="pill info">BASSE</span></td>
+<td>animations</td>
+</tr>
+</tbody></table></div>
+<h3>Détail — sévérité haute</h3>
+<p><strong><span class="fid">F1</span> — Exposition inter-comptes des assets.</strong> La page /assets/[id] charge n'importe quelle génération par son UUID sans vérifier ni identité ni propriété (<code>getGeneration(id)</code> sans filtre, <code>src/lib/assets/load-enriched.ts</code>:27). Comme cette URL n'est pas couverte par le proxy d'auth (voir <span class="fid">F2</span>), un visiteur non connecté qui possède l'UUID d'une génération reçoit dans le HTML le prompt, le modèle, les URLs de sortie, les coûts et la généalogie complète — alors que l'API équivalente vérifie correctement la propriété. Les UUID fuient couramment via liens partagés, referrers et logs. <strong>Correction :</strong> vérifier la propriété dans loadEnrichedGeneration (identité serveur + notFound() si mismatch), en miroir du contrôle déjà présent sur /api/generations/[id], et corriger le matcher du proxy (<span class="fid">F2</span>).</p>
+<p><strong><span class="fid">F2</span> — Le proxy d'auth ne couvre pas l'application.</strong> Le matcher ne cible que <code>/studio/*</code>, <code>/admin/*</code> et <code>/api/*</code> (<code>src/proxy.ts</code>:197), mais toutes les pages du groupe (studio) vivent à la racine : /home, /assets, /presets, /history, etc. Conséquences : le gate d'accès beta est contourné pour toute l'interface, les headers d'identité ne sont jamais injectés côté pages, et les headers de sécurité (anti-clickjacking notamment) sont absents de toutes ces réponses. La prochaine page serveur ajoutée sera silencieusement publique. <strong>Correction :</strong> matcher à lookahead négatif couvrant toutes les routes sauf les internes Next, puis vérifier au curl que /home et /assets/[uuid] exigent bien une session.</p>
+<p><strong><span class="fid">F3</span> — Ouverture d'un asset bloquée jusqu'à 3 minutes.</strong> loadEnrichedGeneration, attendu par le layout ET la page du détail, exécute en ligne, avant tout rendu : une sonde HTTP des métadonnées (2-5 s, re-payée à chaque visite si elle échoue) et, pour les assets anciens, un téléchargement complet depuis le CDN du provider suivi d'un re-upload vers Supabase (timeout 180 s, <code>src/lib/storage/persist-output.ts</code>:13). Comme ce fetch vit dans le layout, au-dessus de sa propre frontière loading.tsx, le skeleton soigneusement construit ne s'affiche jamais : l'utilisateur clique sur une vidéo et fixe un écran figé. Trois lentilles concordent (perf perçue, navigation, plus le finding sur le placement du loading.tsx). <strong>Correction :</strong> ne garder que la lecture de la ligne en base dans le chemin de rendu ; déporter sonde et migration en tâche de fond (<code>after()</code> de next/server ou le chemin webhook/poller), marquer les sondes échouées pour ne pas re-payer la taxe, et remonter le loading.tsx au-dessus du layout.</p>
+<p><strong><span class="fid">F4</span> — Comptabilité optimiste des crédits cassée.</strong> Chaque soumission réserve le coût (<code>credits.reserve</code>, use-generation-submit.ts:317), mais <code>rollback()</code> et <code>finalize()</code> ne sont appelés nulle part en production (credits-store.ts:200). Si la génération échoue, aucune débit n'atterrit, la réservation reste bloquée : un utilisateur à 200 SBC qui soumet une vidéo à 200 SBC qui échoue voit son solde à 0 et le bouton Generate mort jusqu'au rechargement. Deux défauts aggravants : quand un débit atterrit, <code>pending</code> est remis à 0 en bloc (effaçant les réservations des autres générations en cours), et un double-clic dans la fenêtre d'idempotence de 5 s réserve deux fois le coût pour une seule génération. <strong>Correction :</strong> suivre les réservations par generation_id (Map id → crédits), appeler rollback sur tout statut terminal « failed », finalize sur « completed », et dédupliquer la réservation quand la réponse renvoie un id déjà réservé.</p>
+<p><strong><span class="fid">F5</span> — La bibliothèque ne se met jamais à jour après une génération.</strong> Le cache de useHistory ne se rafraîchit que sur la transition true→false de <code>studioStore.isGenerating</code> — or <code>setIsGenerating</code> n'est appelé nulle part : le flag est mort. Comme le cache ne se revalide pas non plus au remontage (choix documenté), le scénario cœur du produit échoue : générer → revenir sur /assets → l'asset n'y est pas, jusqu'à un hard reload. Trois lentilles concordent. <strong>Correction :</strong> insérer optimistiquement une ligne « pending » dans le cache au 201 du submit et invalider/revalider le cache au statut terminal du poll (ou câbler réellement le flag) ; au minimum, un revalidate en arrière-plan au remontage (stale-while-revalidate).</p>
+<p><strong><span class="fid">F6</span> — Référence perdue en silence sur une requête facturée.</strong> Rien n'empêche de cliquer Generate pendant qu'un upload de référence est en cours ; <code>filterNonBlob</code> retire alors le placeholder <code>blob:</code> du payload « silencieusement » (le commentaire l'assume, prompt-bar.tsx:469-473). L'utilisateur paie une génération sans l'image qu'il a visiblement attachée : erreur provider opaque, ou pire, résultat texte-seul sans rapport. <strong>Correction :</strong> marquer l'attachement <code>uploading</code>, gater canSubmit tant qu'un blob subsiste, afficher « Uploading reference… » sur le bouton. Ne jamais dropper en silence sur une action payante.</p>
+<p><strong><span class="fid">F7</span> — Recreate cassé pour tout asset dérivé.</strong> handleRecreate reconstruit le payload depuis les seuls scalaires d'input_params et ignore la colonne <code>input_urls</code> où vivent les médias sources ; il perd aussi <code>variant</code> et <code>multi_shots</code>. Tout Recreate d'un i2v, i2i, upscale, face-swap ou motion-control part sans référence : rejet provider (toast 502) ou résultat sans rapport, facturé. <strong>Correction :</strong> reconstruire image_urls/video_urls/audio_urls depuis input_urls (côté serveur, en re-signant les URLs de storage expirées ~2 h), et faire transiter variant/multi_shots.</p>
+<p><strong><span class="fid">F8</span> — La grille s'effondre à chaque favori ou suppression.</strong> Après un favori (déjà appliqué optimistiquement !) ou une suppression, <code>refresh()</code> remet la pagination à 1 et remplace la liste accumulée par 20 lignes : un utilisateur à 10 pages de profondeur voit 200 tuiles se réduire à 20 et son scroll sauter. Quatre lentilles concordent — c'est le jank visuel le plus violent de l'app. <strong>Correction :</strong> ne plus appeler refresh() ; patcher la ligne en place dans l'état et le cache (favorited_at), retirer la ligne localement pour la suppression, et fusionner (mergeUnique) plutôt que remplacer pour le refresh post-génération.</p>
+<p><strong><span class="fid">F9</span> — Une écriture en base à chaque requête.</strong> Le résolveur d'identité exécute un UPSERT sur la table users pour chaque requête authentifiée (users-repo.ts:57), alors que le mapping est immuable après création. Combiné aux pollers clients (2,5 s + 5 s + 60 s), un utilisateur sur une page d'asset génère environ une écriture par seconde : churn en base et 20-80 ms ajoutées à chaque navigation et appel API. <strong>Correction :</strong> cache TTL en module (clé externalId → UserRow, ~15 min, même pattern que le sessionCache existant) ; upsert seulement sur miss.</p>
+<p><strong><span class="fid">F10</span> — Rechargements complets depuis la Home.</strong> Les vignettes « Recently Created », « View all », « See all » et un lien du multishot sont des <code>&lt;a&gt;</code> bruts au lieu de next/link : cliquer sur sa dernière création recharge toute l'application (stores, crédits, caches perdus) avec un flash blanc de plusieurs secondes — sur la page vitrine. <strong>Correction :</strong> remplacer les quatre ancres par <code>&lt;Link&gt;</code> (même className) ; bonus, le prefetch du détail devient actif.</p>
+<p><strong><span class="fid">F11</span> — Nouvelles tuiles invisibles 600 ms.</strong> Le délai de stagger utilise l'index absolu dans la liste : toutes les tuiles chargées par l'infinite scroll (index ≥ 20) attendent 500-600 ms à opacité 0 après l'arrivée du réseau, puis apparaissent en bloc — du lag pur ajouté artificiellement. <strong>Correction :</strong> calculer le stagger relativement au batch (index − début du batch) pour que la première tuile chargée anime à 0 ms.</p>
+<h3>Détail — sévérité moyenne</h3>
+<p><strong><span class="fid">F12</span> — Grille vide au premier chargement</strong> (asset-grid.tsx:280, 4 lentilles). Le commentaire promet un skeleton qui n'existe pas : /assets, /favorites, /uploads peignent un vide total le temps du fetch. Correction : ~12 tuiles placeholder <code>animate-pulse</code> dans la même grille quand <code>isLoading &amp;&amp; cards.length === 0</code>.</p>
+<p><strong><span class="fid">F13</span> — Fan-out influencer-reclone divergent</strong> (generate-step.tsx:146, vérifiée). Copie du mécanisme de useVariationGenerate sans Idempotency-Key (doubles facturations possibles au double-clic) et sans réservation de crédits. Correction : supprimer la copie locale et appeler useVariationGenerate.</p>
+<p><strong><span class="fid">F14</span> — Aucun error.tsx.</strong> Une erreur Supabase transitoire transforme /home ou /presets en page d'erreur générique Next, sans shell ni retry. Correction : error.tsx de marque (pill ERR + bouton reset) à la racine du groupe (studio) et sous /admin.</p>
+<p><strong><span class="fid">F15</span> — Slot de concurrence après création de la tâche provider</strong> (api/generate/route.ts:401). Un 429 laisse un job provider orphelin qui tourne et facture, tandis que l'utilisateur voit un asset « failed ». Correction : acquérir le slot avant submitToProvider, le libérer dans le catch.</p>
+<p><strong><span class="fid">F16</span> — Pas de rate limit sur les endpoints qui dépensent de l'argent.</strong> La config <code>generate: 10/min</code> existe mais n'est jamais branchée, et les routes batch (multishot, ugc-batch) n'ont ni rate limit ni slot de concurrence — une seule requête batch contourne le plafond de 5. Correction : <code>checkEndpointLimit('generate', …)</code> en tête de handler, et comptabiliser la taille des batchs contre le limiteur.</p>
+<p><strong><span class="fid">F17</span> — deriveAsset sans contrôle de propriété</strong> (derive.ts:171). Un utilisateur A peut passer l'UUID d'une génération de B à /api/tools/crop : la ligne dérivée est créée chez B (fuite du brand_project_id, pollution de sa généalogie). Correction : paramètre ownerId vérifié contre la ligne parente dans deriveAsset, propagé depuis toutes les routes outils.</p>
+<p><strong><span class="fid">F18</span> — Mot de passe en clair dans le code</strong> (feedbacks/actions.ts:15). Seule protection d'un dashboard public exposant emails et messages utilisateurs ; la valeur ressemble à un mot de passe personnel réutilisé. Correction : passer en env var avec comparaison à temps constant, faire tourner le secret (il est dans l'historique git), idéalement gater derrière requireAdminIdentity().</p>
+<p><strong><span class="fid">F19</span> / <span class="fid">F20</span> — Deux bugs de pagination dans useHistory.</strong> Changer de filtre pendant un fetch en vol peint les lignes de l'ancien onglet dans le nouveau (et corrompt le cache) ; un échec réseau pendant le scroll fait sauter 20 lignes définitivement. Correction : token de requête par fetch (invalidation au changement de filtre) et incrément de page uniquement en cas de succès.</p>
+<p><strong><span class="fid">F21</span> / <span class="fid">F22</span> — Requêtes doublées côté serveur.</strong> La route de poll lit deux fois la même ligne à chaque tick ; loadPresetDetail (et loadStudio) s'exécutent deux fois par vue faute de wrapper cache(), avec deux requêtes séquentielles dont un select('*') de toute la table. Corrections d'une ligne chacune : passer la ligne déjà lue à loadFresh ; wrapper en cache() + Promise.all + .limit().</p>
+<p><strong><span class="fid">F23</span> — Catalogue figé au build.</strong> Sans revalidate, /home et /presets sont pré-rendus statiques pour toujours : publier un preset ne change rien avant redéploiement (le label « UPDATED 2026-05-27 » codé en dur en est le symptôme). Correction : <code>export const revalidate = 300</code> sur les trois routes.</p>
+<p><strong><span class="fid">F24</span> — Prix client faux au lancement public.</strong> <code>applyMarginMultiplier</code> lit une env var serveur depuis le bundle client, donc toujours 1.0 dans le navigateur : dès que la marge publique (~1.2-1.3) s'activera, chaque badge de prix sous-cotera le montant réellement facturé. Correction : renvoyer le multiplicateur effectif via /api/credits et l'injecter dans previewCost, avec un test client == serveur.</p>
+<p><strong><span class="fid">F25</span> / <span class="fid">F26</span> — Copy et prix mensongers.</strong> /trash promet 30 jours alors que la suppression est définitive (risque de perte de données en confiance) ; l'estimateur video-bg-remove hardcode 280 SBC/s qui divergera de la table de coûts. Corrections : aligner la copy de /trash immédiatement (soft-delete plus tard), dériver le prix par seconde de previewCost.</p>
+<p><strong><span class="fid">F27</span> à <span class="fid">F30</span> — Quatre irritants d'interface à corriger en une passe.</strong> La section Recently Created surgit et pousse la Home (réserver l'espace avec des placeholders) ; le focus clavier est invisible sur le bouton de fermeture du lightbox, la croix des toasts et le cœur des tuiles (ajouter focus-visible:ring) ; quatre boutons « TOP » scrollent la window qui ne scrolle jamais (cibler le conteneur #app-scroll) ; h-screen coupe le dock sous iOS Safari (passer à h-dvh, règle déjà inscrite dans les guidelines du projet).</p>
+<h3>Détail — sévérité basse</h3>
+<p><strong><span class="fid">F31</span></strong> : purger la map lastProviderRefresh au statut terminal (fuite mémoire lente du serveur). <strong><span class="fid">F32</span></strong> : supprimer use-credits.ts, hook mort qui afficherait un solde fictif de 500 si branché. <strong><span class="fid">F33</span></strong> : <code>npm uninstall wavesurfer.js</code> (déjà flaggé en mai) et trancher le sort de setHistoryCacheUserId. <strong><span class="fid">F34</span></strong> : ajouter les 5 vignettes manquantes dans <code>public/models</code> ou corriger le registre + un test d'existence. <strong><span class="fid">F35</span></strong> : ne pas mettre à jour hasMore depuis la revalidation de tête du rail, stabiliser loadMore via ref (2 requêtes inutiles + reconstruction d'observer toutes les 5 s en fin de liste). <strong><span class="fid">F36</span></strong> : token par tentative + abort du XHR dans useCleanVideo. <strong><span class="fid">F37</span></strong> : réutiliser detectMimeFromBytes sur moodboard et crop comme sur /api/upload. <strong><span class="fid">F38</span></strong> : faire passer toast, tooltip et la transition inline du dock par les utilitaires d'animations.css pour respecter prefers-reduced-motion.</p>
+<h2 id="s3">3. Axes d'amélioration macOS-feel (kind=ux-improvement)</h2>
+<h3>Perf perçue — donner un feedback à chaque clic</h3>
+<p>Aujourd'hui : deux loading.tsx dans toute l'app, zéro Suspense, et /home, /presets, /presets/[id], /studio, /studios bloquent sur la base de données avant de rendre quoi que ce soit ; /admin/credits attend jusqu'à 10 s les APIs providers ; la Home bloque sa première peinture sur un fetch complet de la table presets pour n'afficher que 10 cartes ; la zone auth du topbar et /history chargent « à nu ». Avec des loading.tsx par segment (le pattern existe déjà dans assets/[id]/(detail)/loading.tsx), un Suspense autour de PopularPresets et des placeholders stables, <strong>l'app donnera l'impression de répondre instantanément à chaque clic</strong> — le skeleton peint avant même la réponse serveur grâce au prefetch. Fichiers : <code>src/app/(studio)/</code>{home,presets,presets/[id],studio}/loading.tsx (à créer), <code>src/lib/presets/load-presets.ts</code>, <code>src/app/admin/credits/</code>, <code>src/components/shell/topbar.tsx</code>, <code>src/components/history/history-list.tsx</code>. Effort : quasi exclusivement quick wins.</p>
+<h3>Rendu — fluidité pendant la frappe et les générations</h3>
+<p>Aujourd'hui : aucun React.memo dans tout <code>src/components</code> ; chaque frappe dans le prompt re-rend l'arbre complet du dock (~30 composants, model picker et coût inclus) ; le poll de génération crée un objet neuf toutes les 2,5 s et re-rend la page la plus lourde de l'app ~24 fois par minute pour rien ; trois pollers de rail identiques tournent simultanément sur chaque page de détail ; les tuiles vidéo montent un élément <code>&lt;video&gt;</code> vivant par tuile sans limite. Avec une souscription dérivée en booléen pour PromptBar, un bailout d'égalité dans le poll, un seul useAssetRail partagé, la mémoïsation d'AssetCard/HistoryItem et des posters à la place des vidéos au repos, <strong>taper un prompt et attendre une génération deviendront parfaitement fluides, sans micro-saccades</strong>. Fichiers : <code>src/components/prompt/prompt-bar.tsx</code>, <code>src/hooks/use-generation-poll.ts</code>, <code>src/hooks/use-asset-rail.ts</code>, <code>src/components/asset-detail/asset-detail-shell.tsx</code>, <code>src/components/assets/asset-grid.tsx</code>, <code>src/components/ui/media-thumb.tsx</code>. Effort : quick wins + deux chantiers moyens.</p>
+<h3>Poids — arrêter de télécharger 20 Mo pour afficher la Home</h3>
+<p>Aujourd'hui : la Home charge ~18-20 Mo de médias modèles dont une vidéo de 9,9 Mo en autoplay (item classé critical) ; le model picker relance les mêmes vidéos à chaque ouverture ; les 12 panneaux outils (8 575 lignes) sont embarqués statiquement dans /studio ; le PromptBar (~5 400 lignes + registre) part dans le chunk de layout de toutes les routes ; le catalogue presets charge 48 vignettes pleine résolution sans lazy-loading ; l'optimisation next/image n'est utilisée qu'à 3 endroits alors que le composant MediaThumb sait déjà tout faire. Après ré-encodage des vidéos (300-500 Ko au lieu de 9,9 Mo), généralisation de MediaThumb + sizes, et next/dynamic sur les panneaux et le dock, <strong>l'app se chargera et réagira comme une application native, y compris sur mobile et batterie</strong>. Fichiers : <code>src/components/home/model-card.tsx</code>, <code>src/components/prompt/model-picker.tsx</code>, <code>src/components/editor/editor-shell.tsx</code>, <code>src/components/shell/app-shell.tsx</code>, <code>src/components/studios/preset-card.tsx</code>, <code>src/components/ui/media-thumb.tsx</code> et ses ~60 call sites, <code>public/models/</code>. Effort : mélange quick wins / moyen.</p>
+<h3>Data — moins de requêtes, mieux ciblées</h3>
+<p>Aujourd'hui : le poll de génération tourne à 2,5 s pour toujours, même onglet caché, même job bloqué (4 variations = 96 requêtes/min) ; le serveur double-poll les providers (boucle de fond 4 s + self-heal 3 s non coordonnés) ; le catalogue est re-fetché en select('*') à chaque vue sans aucun cache ; /api/models et /api/studios n'émettent aucun Cache-Control ; chaque page de 20 lignes paie un COUNT(*) exact. Avec pause sur document.hidden (le pattern existe dans credits-store), backoff progressif, unstable_cache/s-maxage sur les catalogues et count estimé, <strong>l'app restera rapide en charge et ne videra plus la batterie des onglets ouverts</strong>. Fichiers : <code>src/hooks/use-generation-poll.ts</code>, <code>src/lib/generation/submit-helpers.ts</code>, <code>src/lib/presets/load-presets.ts</code>, <code>src/app/api/</code>{models,studios}/route.ts, <code>src/lib/db/generations.ts</code>:357. Effort : quick wins + moyen.</p>
+<h3>Animations — appliquer le système déjà construit</h3>
+<p>Aujourd'hui : 5 des 7 modales s'ouvrent sans aucune animation et toutes se ferment brutalement ; les toasts disparaissent d'un coup et la pile saute ; le dock anime max-height (anti-pattern layout) ; l'indicateur actif de la sidebar a une transition spring qui ne se déclenche jamais ; les pressions varient entre 0.96 et 0.98 avec ou sans easing ; le panneau inspecteur et l'ApplyOverlay apparaissent sans transition ; le lightbox se ferme sans sortie. Les utilitaires nécessaires (fade-in, scale-in, ease-out-emil, le cycle de présence du Popover) existent tous — ils ne sont juste pas appliqués. Une passe d'unification (hook useAnimatedPresence partagé, standard scale 0.97, grid-template-rows pour le dock) et <strong>chaque interaction aura le liant et la continuité d'une app macOS</strong>. Fichiers : <code>src/components/ui/</code>{use-confirm-dialog,toast,lightbox,popover,chip}.tsx, <code>src/components/prompt/prompt-bar.tsx</code>:734, <code>src/components/shell/sidebar.tsx</code>, <code>src/components/editor/</code>{editor-shell,apply-overlay}.tsx. Effort : majoritairement quick wins.</p>
+<h3>Navigation — ne jamais perdre l'utilisateur</h3>
+<p>Aujourd'hui : le retour vers la grille perd la position de scroll et rejoue toute l'animation d'entrée ; les cartes preset sont des <code>&lt;button&gt;</code>+router.push (pas de prefetch, pas de cmd+clic) ; les filtres de bibliothèque et la recherche du catalogue vivent en état local (perdus au back, non partageables) ; la sidebar perd sa surbrillance sur toutes les pages de détail ; le paramètre ?tool= du studio se désynchronise dès le premier changement d'outil. Avec restauration du scroll par pathname, PresetCard en <code>&lt;Link&gt;</code>, filtres miroités dans l'URL et matching par préfixe, <strong>naviguer en avant et en arrière semblera continu, comme dans le Finder</strong>. Fichiers : <code>src/components/shell/</code>{app-shell,sidebar}.tsx, <code>src/components/studios/preset-card.tsx</code>, <code>src/app/(studio)/assets/page.tsx</code>, <code>src/components/editor/editor-shell.tsx</code>. Effort : quick wins + un chantier moyen (scroll).</p>
+<h3>Optimistic UI — montrer que le travail est en cours</h3>
+<p>Aujourd'hui : les générations en cours apparaissent dans la grille comme des tuiles placeholder mortes (pas de pill RUN, pas de poll) ; après le clic Generate, le spinner s'arrête avant la fin de la navigation (zone morte qui invite au re-clic) ; aucun progrès d'upload alors que la plomberie XHR onProgress existe déjà ; l'ApplyOverlay affiche « a few seconds » sur des jobs de 30-60 s ; les erreurs d'actions payées sont des toasts polis auto-fermés en 4 s. Avec des tuiles pending animées, useTransition sur la navigation post-submit, une barre de progression d'upload et des toasts d'erreur persistants role="alert", <strong>l'utilisateur saura toujours que sa demande est prise en compte et où elle en est</strong>. Fichiers : <code>src/components/assets/asset-grid.tsx</code>:109, <code>src/components/prompt/prompt-bar.tsx</code>:537, <code>src/lib/upload/upload-and-swap.ts</code>, <code>src/components/editor/apply-overlay.tsx</code>, <code>src/components/ui/toast.tsx</code>. Effort : quick wins + moyen.</p>
+<h3>Fondations du code — la dette qui freine tout le reste</h3>
+<p>Aujourd'hui : la même machine d'état « Apply » est copiée dans 8 panneaux (et un 9e ré-implémente buildDerivedGeneration en local, déjà divergent) ; 44 fetch('/api/…') bruts sans wrapper commun, le fetch « génération par id » dupliqué 5 fois, les handlers delete/favorite copiés-collés ; 4 boucles de polling aux sémantiques différentes ; prompt-bar.tsx (915 lignes) et generations.ts (929) dépassent le plafond de 800 du projet ; le helper cx() est recopié dans 10 fichiers ; 5 CreditsEstimators quasi identiques. Chaque correctif transverse (rollback crédits, backoff, gestion d'erreur) doit aujourd'hui être appliqué N fois. Extraire useToolApply, un client API partagé, un utilitaire usePolling et découper les deux gros fichiers, et <strong>chaque amélioration future coûtera une fois au lieu de neuf</strong>. Fichiers : <code>src/components/tools/</code>*/-panel.tsx, <code>src/lib/api/client.ts</code> (à créer), <code>src/lib/cx.ts</code> (à créer), <code>src/components/prompt/prompt-bar.tsx</code>, <code>src/lib/db/generations.ts</code>. Effort : moyen à large.</p>
+<h2 id="s4">4. Plan d'action priorisé</h2>
+<h3>Sprint 1 — Quick wins (impact max / effort min)</h3>
+<ol class="plan">
+<li><strong>Corriger le matcher du proxy</strong> (<code>src/proxy.ts</code>) — tout le shell applicatif est aujourd'hui hors authentification et sans headers de sécurité ; correctif d'une ligne, urgence maximale.</li>
+<li><strong>Contrôle de propriété dans loadEnrichedGeneration</strong> (<code>src/lib/assets/load-enriched.ts</code>) — ferme l'IDOR sur /assets/[id], en miroir du contrôle API existant.</li>
+<li><strong>Secret /feedbacks en env var + rotation, et rate limit sur /api/generate</strong> (<code>src/app/feedbacks/actions.ts</code>, <code>src/app/api/generate/route.ts</code>) — deux correctifs sécurité de quelques lignes sur des surfaces sensibles.</li>
+<li><strong>Remplacer les 4 <code>&lt;a&gt;</code> par next/link</strong> (<code>src/components/home/recent-creations.tsx</code>, popular-presets.tsx, clones-tab.tsx) — supprime les rechargements complets depuis la Home.</li>
+<li><strong>loading.tsx sur /home, /presets, /presets/[id], /studio, /studios + remonter celui du détail d'asset d'un niveau</strong> (<code>src/app/(studio)/…</code>) — le plus gros gain de « sensation d'instantané » de tout l'audit.</li>
+<li><strong>Skeletons de contenu : grille AssetGrid, /history, Recently Created, topbar</strong> (asset-grid.tsx:280, history-list.tsx, recent-creations.tsx, topbar.tsx) — fin des vides et des pop-in, un primitif ListSkeleton/GridSkeleton partagé.</li>
+<li><strong>PromptBar : souscription dérivée en booléen</strong> (prompt-bar.tsx:142) — supprime ~30 re-rendus par frappe sur l'interaction la plus sensible de l'app.</li>
+<li><strong>Bailout d'égalité dans useGenerationPoll + stagger relatif au batch</strong> (use-generation-poll.ts:103, asset-grid.tsx:296) — supprime les re-rendus inutiles pendant les générations et les 600 ms d'invisibilité au scroll.</li>
+<li><strong>Cache TTL dans le résolveur d'auth</strong> (spybox-cookie-resolver.ts:184) — retire une écriture en base de chaque requête, latence gagnée partout.</li>
+<li><strong>cache() sur loadPresetDetail/loadStudio + .limit() et colonnes ciblées + revalidate=300 + Cache-Control sur /api/models et /api/studios</strong> — divise par 2 à 4 les requêtes catalogue, corrige le catalogue figé.</li>
+<li><strong>Gater canSubmit sur les uploads en cours</strong> (prompt-bar.tsx) — plus jamais de référence perdue sur une requête payante.</li>
+<li><strong>Retirer l'autoplay du model picker</strong> (model-picker.tsx:137) — l'ouverture du picker cesse de déclencher 15 Mo de téléchargements.</li>
+<li><strong>next/dynamic sur les 12 panneaux outils et le dock PromptBar</strong> (editor-shell.tsx, app-shell.tsx) — changement mécanique, allège /studio et le chunk de layout de toutes les routes.</li>
+<li><strong>Passe hygiène</strong> : error.tsx (studio + admin), focus-visible sur les 3 boutons aveugles, scroll-to-top vers le bon conteneur, h-dvh, copy de /trash, uninstall wavesurfer.js, 5 vignettes 404, count 'estimated', purge de lastProviderRefresh, suppression de use-credits.ts, reduced-motion sur toast/tooltip.</li>
+</ol>
+<h3>Sprint 2 — Chantiers moyens</h3>
+<ol class="plan">
+<li><strong>Comptabilité de crédits par génération</strong> (credits-store.ts, use-generation-submit.ts, PollWatcher) — Map id→crédits, rollback sur échec, finalize sur succès, dédup du replay idempotent ; corrige le blocage de solde en session.</li>
+<li><strong>Rafraîchissement réel de la bibliothèque</strong> (use-history.ts) — insertion optimiste d'une ligne pending au submit + invalidation au statut terminal ; la boucle générer→voir son asset fonctionne enfin.</li>
+<li><strong>Mutations en place pour favori/suppression</strong> (asset-grid.tsx, use-history.ts) — fin de l'effondrement de la grille et du saut de scroll.</li>
+<li><strong>Recreate fidèle</strong> (asset-detail-shell.tsx, côté serveur) — reconstruire les médias depuis input_urls avec re-signature des URLs ; répare une action payante cassée.</li>
+<li><strong>Self-heal en arrière-plan</strong> (load-enriched.ts) — sonde et migration via after(), plus jamais 3 minutes de gel à l'ouverture d'un asset.</li>
+<li><strong>Ré-encodage des médias Home + MediaThumb/sizes partout</strong> (<code>public/models</code>, model-card.tsx, preset-card.tsx, rail, history) — de ~20 Mo à ~2 Mo sur la Home, vignettes optimisées sur toutes les surfaces.</li>
+<li><strong>Un seul poller de rail partagé + pause onglet caché + backoff du poll de génération</strong> (use-asset-rail.ts, use-generation-poll.ts) — divise par 3 le trafic du détail d'asset, arrête les requêtes nocturnes.</li>
+<li><strong>Slot de concurrence avant submitToProvider + ownership dans deriveAsset + rate limit des routes batch</strong> (api/generate/route.ts, derive.ts, ugc-batch/multishot) — ferme les fuites d'argent et d'accès restantes.</li>
+<li><strong>Passe animations unifiée</strong> (use-confirm-dialog, toast, lightbox, apply-overlay, dock grid-rows, sidebar indicator, scale 0.97 partout) — hook de présence partagé extrait du Popover.</li>
+<li><strong>Restauration du scroll par route + filtres dans l'URL</strong> (app-shell.tsx, assets/page.tsx, preset-catalog.tsx) — back/refresh sans perte d'état.</li>
+<li><strong>Corriger les races useHistory</strong> (token de requête, incrément de page au succès) — fiabilise la grille sous réseau réel.</li>
+<li><strong>Progression d'upload + tuiles pending dans la grille + useTransition post-submit</strong> — l'attente devient visible et honnête.</li>
+<li><strong>Fusionner le fan-out influencer-reclone sur useVariationGenerate + multiplicateur de marge via /api/credits</strong> — supprime deux pièges monétaires avant le lancement public.</li>
+</ol>
+<h3>Sprint 3 — Chantiers structurels</h3>
+<ol class="plan">
+<li><strong>Hook useToolApply partagé</strong> (les 9 panneaux outils) — chaque fix du cycle Apply (dont le rollback crédits) s'applique une fois au lieu de neuf.</li>
+<li><strong>Client API partagé</strong> (<code>src/lib/api/client.ts</code> + helpers de domaine + type GenerateApiResponse unique) — migration incrémentale des 44 fetch bruts, en commençant par les 5 copies de « génération par id ».</li>
+<li><strong>Utilitaire usePolling unique</strong> (visibilité, backoff, cleanup) — migrer rail, multishot et poll dessus.</li>
+<li><strong>Découpage de prompt-bar.tsx et generations.ts</strong> — usePromptSubmit extrait, queries/mutations/cost séparés ; respecte le plafond de 800 lignes du projet.</li>
+<li><strong>/assets en rendu serveur pour la page 1</strong> (initialItems dans AssetGrid, pattern déjà appliqué sur la Home) — premier paint avec du vrai contenu dans le HTML.</li>
+<li><strong>Soft-delete + vraie corbeille</strong> (colonne deleted_at, listing filtré, restore) — honore enfin la promesse des 30 jours.</li>
+<li><strong>Posters persistés pour les vidéos + fenêtre de pages montées</strong> (finalize-outputs, media-thumb) — la grille reste légère au-delà de quelques centaines de tuiles ; virtualisation complète seulement si nécessaire.</li>
+<li><strong>Webhooks providers en primaire, polls en fallback coordonné</strong> (submit-helpers.ts, poll/route.ts) — supprime le double-polling serveur structurel.</li>
+</ol>
+<h2 id="s5">5. Score par dimension</h2>
+<div class="table-scroll"><table class="score-table">
+<thead><tr><th>Dimension</th><th>Score /10</th><th>Résumé</th></tr></thead><tbody>
+<tr>
+<td>Perf perçue</td>
+<td class="score-cell"><span class="score-num">3</span><span class="score-bar"><span class="bar-err" style="width:30%"></span></span></td>
+<td>Aucun état de chargement sur les routes principales : chaque clic gèle l'écran jusqu'à la réponse serveur.</td>
+</tr>
+<tr>
+<td>Rendu</td>
+<td class="score-cell"><span class="score-num">4</span><span class="score-bar"><span class="bar-warn" style="width:40%"></span></span></td>
+<td>Zéro mémoïsation, re-rendus en cascade à chaque frappe et à chaque tick de poll, mais rien d'irrécupérable.</td>
+</tr>
+<tr>
+<td>Poids du bundle</td>
+<td class="score-cell"><span class="score-num">3</span><span class="score-bar"><span class="bar-err" style="width:30%"></span></span></td>
+<td>~20 Mo de médias sur la Home, aucun code-splitting, next/image quasi inutilisé malgré un composant prêt.</td>
+</tr>
+<tr>
+<td>Data fetching</td>
+<td class="score-cell"><span class="score-num">3</span><span class="score-bar"><span class="bar-err" style="width:30%"></span></span></td>
+<td>Écriture en base à chaque requête, pollers redondants sans pause, catalogues re-fetchés sans cache.</td>
+</tr>
+<tr>
+<td>Animations</td>
+<td class="score-cell"><span class="score-num">5</span><span class="score-bar"><span class="bar-warn" style="width:50%"></span></span></td>
+<td>Le système (tokens, easings, utilitaires) est bon et déjà construit ; il n'est simplement appliqué que par endroits.</td>
+</tr>
+<tr>
+<td>Navigation</td>
+<td class="score-cell"><span class="score-num">4</span><span class="score-bar"><span class="bar-warn" style="width:40%"></span></span></td>
+<td>Liens bruts, scroll perdu au retour, filtres hors URL — mais l'architecture shell/Link est saine.</td>
+</tr>
+<tr>
+<td>Optimistic UI</td>
+<td class="score-cell"><span class="score-num">4</span><span class="score-bar"><span class="bar-warn" style="width:40%"></span></span></td>
+<td>De vrais patterns optimistes existent (favoris, placeholders) mais les cas critiques (crédits, pending, submit) sont cassés ou absents.</td>
+</tr>
+<tr>
+<td>Bugs de correction</td>
+<td class="score-cell"><span class="score-num">4</span><span class="score-bar"><span class="bar-warn" style="width:40%"></span></span></td>
+<td>Plusieurs bugs réels sur les chemins payants (Recreate, uploads, races de pagination), tous circonscrits et corrigeables.</td>
+</tr>
+<tr>
+<td>Sécurité</td>
+<td class="score-cell"><span class="score-num">3</span><span class="score-bar"><span class="bar-err" style="width:30%"></span></span></td>
+<td>Deux failles d'accès sérieuses (proxy, IDOR) plus rate limiting absent sur l'endpoint qui dépense de l'argent.</td>
+</tr>
+<tr>
+<td>Santé du code</td>
+<td class="score-cell"><span class="score-num">5</span><span class="score-bar"><span class="bar-warn" style="width:50%"></span></span></td>
+<td>Bonnes fondations et patterns de référence, mais duplication systémique (Apply x8, fetch x44) et code mort qui piège les évolutions.</td>
+</tr>
+</tbody></table></div>
+</div>
+<footer class="statusbar">
+  <span class="ok">OK</span><span class="dot">·</span>AUDIT MACOS-FEEL<span class="dot">·</span>2026-07-06<span class="dot">·</span>FINDINGS 114<span class="dot">·</span>HAUTES 11<span class="dot">·</span>SPRINTS 3<span class="dot">·</span>RUN wf_c484e643<span class="dot">·</span>AGENTS 30
+</footer>
+
+</body></html>
